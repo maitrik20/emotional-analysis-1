@@ -1,69 +1,87 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profile - MindNest</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css') }}">
+    <title>Your Profile - MindNest</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='profile.css') }}">
+    <script>
+        // Blocking script to prevent theme flash
+        (function () {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
 </head>
+
 <body>
     <nav>
         <div class="nav-container">
-            <span class="logo">🧠 MindNest</span>
+            <a href="{{ url_for('home') }}" class="logo">MindNest</a>
             <div class="nav-links">
-                <a href="/">Home</a>
-                <a href="/dashboard">Dashboard</a>
-                <a href="/history">History</a>
-                {% if session.get('logged_in') %}
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('history') }}">History</a>
+                <button class="theme-toggle" title="Toggle Theme"></button>
+                <a href="{{ url_for('profile') }}">
                     {% if session.get('user_picture') %}
-                        <a href="/profile"><img src="{{ session.get('user_picture') }}" alt="{{ session.get('user_name') }}" class="nav-avatar" /></a>
+                    <img src="{{ session.get('user_picture') }}" alt="Profile" class="nav-avatar">
                     {% else %}
-                        <a href="/profile" class="nav-avatar">👤</a>
+                    <span style="font-size: 1.5rem">👤</span>
                     {% endif %}
-                {% else %}
-                    <a href="/login" class="nav-auth">Login</a>
-                {% endif %}
+                </a>
             </div>
         </div>
     </nav>
 
-    <div class="main-card">
-        <h2>Your Profile</h2>
-        <div class="profile-info">
-            {% if user.picture %}
-                <img src="{{ user.picture }}" alt="Profile Picture" class="profile-pic" />
-            {% else %}
-                <div class="profile-pic-placeholder">👤</div>
-            {% endif %}
-            <p><strong>Name:</strong> {{ user.name }}</p>
-            <p><strong>Email:</strong> {{ user.email }}</p>
+    <main class="content">
+        <div class="profile-container">
+            <div class="glass-card profile-card">
+                <div class="profile-upper">
+                    <div class="avatar-large">
+                        {% if user.picture %}
+                        <img src="{{ user.picture }}" alt="Profile Picture">
+                        {% else %}
+                        <div class="placeholder-icon">👤</div>
+                        {% endif %}
+                    </div>
+                    <h1>{{ user.name }}</h1>
+                    <p class="user-email">{{ user.email }}</p>
+                </div>
+
+                <div class="profile-details">
+                    <div class="detail-item">
+                        <span class="label">Primary Mood</span>
+                        <span class="value">Developing...</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="label">Member Since</span>
+                        <span class="value">January 2024</span>
+                    </div>
+                </div>
+
+                <div class="profile-actions">
+                    <a href="{{ url_for('logout') }}" class="btn btn-primary logout-btn">Logout Securely</a>
+                </div>
+            </div>
         </div>
-        <div class="profile-actions">
-            <a href="/logout" class="btn logout-btn">Logout</a>
-        </div>
-    </div>
+    </main>
 
     <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-left">
-                <span class="footer-logo">🧠 MindNest</span><br>
-                <span style="font-size:0.97em;color:#000000;">&copy; 2025 MindNest. All rights reserved.</span>
-            </div>
-            <div class="footer-center">
-                <a href="/about">About</a>
-                <a href="/contact">Contact</a>
-                <a href="/privacy">Privacy Policy</a>
-            </div>
-            <div class="footer-right">
-                <span>Follow us:</span>
-                <a href="https://twitter.com/" target="_blank" aria-label="Twitter"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/twitter.svg" alt="Twitter" style="height:20px;width:20px;vertical-align:middle;"></a>
-                <a href="https://facebook.com/" target="_blank" aria-label="Facebook"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/facebook.svg" alt="Facebook" style="height:20px;width:20px;vertical-align:middle;"></a>
-                <a href="mailto:support@mindnest.com" aria-label="Email"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/maildotru.svg" alt="Email" style="height:20px;width:20px;vertical-align:middle;"></a>
+        <div class="footer-container">
+            <p>&copy; 2025 MindNest. Your privacy is our priority.</p>
+            <div class="footer-links">
+                <a href="{{ url_for('about') }}">About</a>
+                <a href="{{ url_for('privacy') }}">Privacy</a>
+                <a href="{{ url_for('contact') }}">Contact</a>
             </div>
         </div>
     </footer>
+    <script src="{{ url_for('static', filename='theme_toggle.js') }}"></script>
 </body>
+
 </html>

@@ -1,72 +1,101 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact Us</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css') }}">
+    <title>Contact Us - MindNest</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
+    <script>
+        // Blocking script to prevent theme flash
+        (function () {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
     <style>
-        .main-card {
-            padding: 40px;
-            text-align: left;
+        .contact-container {
+            max-width: 700px;
+            margin: 5rem auto;
+            padding: 0 2rem;
         }
-        .main-card h2 {
-            margin-bottom: 20px;
+
+        .contact-card {
+            padding: 4rem;
+            text-align: center;
         }
-        .main-card p {
-            margin-bottom: 15px;
-            line-height: 1.6;
+
+        .contact-card h1 {
+            color: var(--primary);
+            margin-bottom: 2rem;
+        }
+
+        .contact-info {
+            margin: 3rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .info-box {
+            background: #fdfbf7;
+            padding: 2rem;
+            border-radius: 15px;
+            border: 1px solid var(--primary-light);
+        }
+
+        .info-link {
+            color: var(--secondary);
+            text-decoration: none;
+            font-weight: 600;
         }
     </style>
 </head>
+
 <body>
     <nav>
         <div class="nav-container">
-            <span class="logo">🧠 MindNest</span>
+            <a href="{{ url_for('home') }}" class="logo">MindNest</a>
             <div class="nav-links">
-                <a href="/">Home</a>
-                <a href="/dashboard">Dashboard</a>
-                <a href="/history">History</a>
-            {% if session.get('logged_in') %}
-                {% if session.get('user_picture') %}
-                    <a href="/profile"><img src="{{ session.get('user_picture') }}" alt="{{ session.get('user_name') }}" class="nav-avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-left:12px;border:2px solid rgba(255,255,255,0.6);" /></a>
-                {% else %}
-                    <a href="/profile" class="nav-avatar" style="margin-left:12px;">👤</a>
-                {% endif %}
-            {% else %}
-                <a href="/login" class="nav-auth">Login</a>
-            {% endif %}
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('history') }}">History</a>
+                <a href="{{ url_for('profile') }}"><span>👤</span></a>
             </div>
         </div>
     </nav>
 
-    <div class="main-card">
-        <h2>Contact Us</h2>
-        <p>If you have any questions or suggestions about MindNest, please feel free to contact us.</p>
-        <p><strong>Email:</strong> <a href="mailto:support@mindnest.com">support@mindnest.com</a></p>
-        <p><strong>Phone:</strong> +91 9876543210</p>
-    </div>
+    <main class="content">
+        <div class="glass-card contact-card">
+            <h1>Stay in Touch</h1>
+            <p class="subtitle">We're here to support your wellness journey.</p>
+
+            <div class="contact-info">
+                <p>Have questions or feedback? Reach out to us anytime.</p>
+                <p><strong>Email:</strong> <a href="mailto:support@mindnest.com"
+                        class="info-link">support@mindnest.com</a></p>
+                <p><strong>Phone:</strong> <span class="info-link">+91 98765 43210</span></p>
+            </div>
+
+            <div style="margin-top: 3rem;">
+                <a href="{{ url_for('home') }}" class="btn btn-primary">Return Home</a>
+            </div>
+        </div>
+    </main>
 
     <footer class="footer">
-        <div class="footer-content">
-            <div class="footer-left">
-                <span class="footer-logo">🧠 MindNest</span><br>
-                <span style="font-size:0.97em;color:#000000;">&copy; 2025 MindNest. All rights reserved.</span>
-            </div>
-            <div class="footer-center">
-                <a href="/about">About</a>
-                <a href="/contact">Contact</a>
-                <a href="/privacy">Privacy Policy</a>
-                <!-- <a href="/terms">Terms</a> -->
-            </div>
-            <div class="footer-right">
-                <span>Follow us:</span>
-                <a href="https://twitter.com/" target="_blank" aria-label="Twitter"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/twitter.svg" alt="Twitter" style="height:20px;width:20px;vertical-align:middle;"></a>
-                <a href="https://facebook.com/" target="_blank" aria-label="Facebook"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/facebook.svg" alt="Facebook" style="height:20px;width:20px;vertical-align:middle;"></a>
-                <a href="mailto:support@mindnest.com" aria-label="Email"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/maildotru.svg" alt="Email" style="height:20px;width:20px;vertical-align:middle;"></a>
+        <div class="footer-container">
+            <p>&copy; 2025 MindNest. We're here for you.</p>
+            <div class="footer-links">
+                <a href="{{ url_for('about') }}">About</a>
+                <a href="{{ url_for('privacy') }}">Privacy</a>
+                <a href="{{ url_for('contact') }}">Contact</a>
             </div>
         </div>
     </footer>
+    <script src="{{ url_for('static', filename='theme_toggle.js') }}"></script>
 </body>
+
 </html>

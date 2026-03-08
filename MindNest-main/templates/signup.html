@@ -1,31 +1,62 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sign Up - MindNest</title>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='signup.css') }}" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+  <script>
+    // Blocking script to prevent theme flash
+    (function () {
+      const theme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
-<body>
-  <div class="login-container">
-    <h2>Sign Up</h2>
-    <form method="POST" action="{{ url_for('signup') }}">
-      <label for="name">Name</label>
-      <input type="text" id="name" name="name" placeholder="Your full name" required />
 
-      <label for="email">Email</label>
-      <input type="email" id="email" name="email" placeholder="Your email address" required />
+<body class="auth-page">
+  <div class="auth-container">
+    <a href="/" class="logo" style="margin-bottom: 2rem; display: block; text-align: center;">MindNest</a>
+    <div class="glass-card login-card">
+      <div class="auth-header">
+        <h1>Join MindNest</h1>
+        <p>Start your journey towards mental clarity.</p>
+      </div>
 
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" placeholder="Create a password" required />
+      <form method="POST" class="auth-form">
+        <div class="input-group">
+          <label>Full Name</label>
+          <input type="text" name="name" placeholder="John Doe" required>
+        </div>
+        <div class="input-group">
+          <label>Email Address</label>
+          <input type="email" name="email" placeholder="john@example.com" required>
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="••••••••" required>
+        </div>
+        <div class="input-group">
+          <label>Confirm Password</label>
+          <input type="password" name="confirm_password" placeholder="••••••••" required>
+        </div>
 
-      <label for="confirm_password">Confirm Password</label>
-      <input type="password" id="confirm_password" name="confirm_password" placeholder="Confirm your password" required />
+        <button type="submit" class="btn btn-primary auth-btn">Create Account</button>
 
-      <button type="submit" class="btn">Sign Up</button>
-    </form>
-    <p>Already have an account? <a href="{{ url_for('login') }}">Log in here</a>.</p>
+        {% if error %}
+        <div class="auth-error">{{ error }}</div>
+        {% endif %}
+      </form>
+
+      <p class="switch-auth">
+        Already have an account? <a href="{{ url_for('login') }}">Log in</a>
+      </p>
+    </div>
   </div>
+  <script src="{{ url_for('static', filename='theme_toggle.js') }}"></script>
 </body>
+
 </html>

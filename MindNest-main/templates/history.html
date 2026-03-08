@@ -1,143 +1,131 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Journal History</title>
+    <title>History - MindNest</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='history.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css') }}">
-    
-    <style>
-        /* Sentiment Tag Colors */
-        .tag-positive { background-color: #28a745; color: white; }
-        .tag-negative { background-color: #dc3545; color: white; }
-        .tag-neutral { background-color: #6c757d; color: white; }
-
-        /* Emotion Tag Colors */
-        .tag-joy, .tag-excitement, .tag-love, .tag-gratitude { background-color: #ffc107; color: #212529; }
-        .tag-sadness, .tag-disappointment, .tag-grief { background-color: #007bff; color: white; }
-        .tag-nervousness, .tag-fear { background-color: #6f42c1; color: white; }
-        .tag-anger { background-color: #c82333; color: white; }
-        .tag-surprise { background-color: #17a2b8; color: white; }
-        .tag-disgust { background-color: #5a6268; color: white; }
-
-        /* Fade-out animation for deleted entries */
-        .entry-card.deleting {
-            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
-            opacity: 0;
-            transform: scale(0.95);
-        }
-    </style>
+    <script>
+        // Blocking script to prevent theme flash
+        (function () {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
 </head>
+
 <body>
-<nav>
-    <div class="nav-container">
-        <span class="logo">🧠 MindNest</span>
-        <div class="nav-links">
-            <a href="/">Home</a>
-            <a href="/dashboard">Dashboard</a>
-            <!-- <a href="/history">History</a> -->
-            <!-- <a href="/analyze_face">Face Emotion</a> -->
-             <a href="{{ url_for('export_csv') }}" class="btn export-btn">Export as CSV</a>
-            {% if session.get('logged_in') %}
-                {% if session.get('user_picture') %}
-                    <a href="{{ url_for('profile') }}"><img src="{{ session.get('user_picture') }}" alt="{{ session.get('user_name') }}" class="nav-avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-left:12px;border:2px solid rgba(255,255,255,0.6);" /></a>
-                {% else %}
-                    <a href="{{ url_for('profile') }}" class="nav-avatar" style="margin-left:12px;">👤</a>
+    <nav>
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="logo">MindNest</a>
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('history') }}">History</a>
+                <button class="theme-toggle" title="Toggle Theme"></button>
+                <a href="{{ url_for('profile') }}">
+                    {% if session.get('user_picture') %}
+                    <img src="{{ session.get('user_picture') }}" alt="Profile" class="nav-avatar">
+                    {% else %}
+                    <span style="font-size: 1.5rem">👤</span>
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="content">
+        <div class="history-header">
+            <div>
+                <h1>Journal History</h1>
+                <p class="subtitle">Look back at how far you've come.</p>
+            </div>
+            <a href="{{ url_for('export_csv') }}" class="btn btn-secondary">
+                📥 Export CSV
+            </a>
+        </div>
+
+        <div class="history-list">
+            {% for entry in entries %}
+            <div class="glass-card entry-card" id="entry-{{ entry.id }}">
+                <div class="entry-header">
+                    <span class="entry-date">{{ entry.date.strftime('%B %d, %Y • %I:%M %p') }}</span>
+                    <div class="entry-badges">
+                        <span class="tag tag-{{ entry.sentiment|lower }}">{{ entry.sentiment }}</span>
+                        <span class="tag tag-emotion">{{ entry.emotion }}</span>
+                    </div>
+                </div>
+
+                <div class="entry-content">
+                    {{ entry.text }}
+                </div>
+
+                {% if entry.suggestion %}
+                <div class="entry-suggestion">
+                    <strong>Suggestion:</strong> {{ entry.suggestion }}
+                </div>
                 {% endif %}
+
+                <div class="entry-footer">
+                    <div class="entry-actions">
+                        <a href="{{ url_for('edit_entry', entry_id=entry.id) }}" class="btn-icon"
+                            title="Edit Entry">✏️</a>
+                        <button onclick="deleteEntry({{ entry.id }})" class="btn-icon" title="Delete Entry">🗑️</button>
+                    </div>
+                </div>
+            </div>
             {% else %}
-                <a href="{{ url_for('login') }}" class="nav-auth">Login</a>
-            {% endif %}
+            <div class="glass-card empty-state">
+                <p>No entries found. Start journaling today!</p>
+                <a href="{{ url_for('home') }}" class="btn btn-primary">Write First Entry</a>
+            </div>
+            {% endfor %}
         </div>
-    </div>
-</nav>
+    </main>
 
-<div class="history-container">
-    <h1>Journal History</h1>
-
-    {% for entry in entries %}
-    <div class="entry-card" id="entry-{{ entry.id }}">
-        <div class="timestamp">{{ entry.date.strftime('%B %d, %Y, %I:%M %p') }}</div>
-        <div class="text">{{ entry.text }}</div>
-
-        <div class="tags">
-            <span class="tag mood-tag tag-{{ entry.sentiment|lower }}">😊 Mood: {{ entry.sentiment }}</span>
-            <span class="tag emotion-tag tag-{{ entry.emotion|lower }}">🌈 Emotion: {{ entry.emotion }}</span>
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2025 MindNest. Your space for peace.</p>
+            <div class="footer-links">
+                <a href="{{ url_for('about') }}">About</a>
+                <a href="{{ url_for('privacy') }}">Privacy</a>
+                <a href="{{ url_for('contact') }}">Contact</a>
+            </div>
         </div>
+    </footer>
 
-        {% if entry.suggestion %}
-        <div class="suggestion"><i>{{ entry.suggestion }}</i></div>
-        {% endif %}
+    <script>
+        function deleteEntry(id) {
+            if (confirm('Permanently delete this entry?')) {
+                const entryCard = document.getElementById('entry-' + id);
+                entryCard.style.opacity = '0.5';
+                entryCard.style.pointerEvents = 'none';
 
-        <div class="actions">
-            <form action="/edit/{{ entry.id }}" method="GET" style="display: inline;">
-                <button type="submit" class="btn edit">Edit</button>
-            </form>
-            <button onclick="deleteEntry({{ entry.id }})" class="btn delete">Delete</button>
-        </div>
-    </div>
-    {% endfor %}
-</div>
-
-<footer class="footer">
-    <div class="footer-content">
-        <div class="footer-left">
-            <span class="footer-logo">🧠 MindNest</span><br>
-            <span style="font-size:0.97em;color:#000000;">&copy; 2025 MindNest. All rights reserved.</span>
-        </div>
-        <div class="footer-center">
-            <a href="/about">About</a>
-            <a href="/contact">Contact</a>
-            <a href="/privacy">Privacy Policy</a>
-            <!-- <a href="/terms">Terms</a> -->
-        </div>
-        <div class="footer-right">
-            <span>Follow us:</span>
-            <a href="https://twitter.com/" target="_blank" aria-label="Twitter"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/twitter.svg" alt="Twitter" style="height:20px;width:20px;vertical-align:middle;"></a>
-            <a href="https://facebook.com/" target="_blank" aria-label="Facebook"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/facebook.svg" alt="Facebook" style="height:20px;width:20px;vertical-align:middle;"></a>
-            <a href="mailto:support@mindnest.com" aria-label="Email"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/maildotru.svg" alt="Email" style="height:20px;width:20px;vertical-align:middle;"></a>
-        </div>
-    </div>
-</footer>
-
-<script>
-function deleteEntry(id) {
-    if (confirm('Are you sure you want to permanently delete this entry?')) {
-        // Find the card element
-        const entryCard = document.getElementById('entry-' + id);
-        
-        // Add a class to trigger the fade-out animation
-        if (entryCard) {
-            entryCard.classList.add('deleting');
-        }
-
-        fetch(`/delete/${id}`, { method: 'POST' })
-            .then(response => {
-                if (response.ok) {
-                    // Wait for the animation to finish before removing the element
-                    setTimeout(() => {
-                        if (entryCard) {
-                            entryCard.remove();
+                fetch(`/delete/${id}`, { method: 'POST' })
+                    .then(response => {
+                        if (response.ok) {
+                            entryCard.style.transform = 'scale(0.9)';
+                            entryCard.style.opacity = '0';
+                            setTimeout(() => entryCard.remove(), 300);
+                        } else {
+                            alert('Error: Could not delete entry.');
+                            entryCard.style.opacity = '1';
+                            entryCard.style.pointerEvents = 'auto';
                         }
-                    }, 500); // This duration should match the CSS transition time
-                } else {
-                    alert('Error: Could not delete the entry.');
-                    // If deletion fails, remove the animation class
-                    if (entryCard) {
-                        entryCard.classList.remove('deleting');
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Fetch error:', error);
-                alert('An error occurred. Please try again.');
-                if (entryCard) {
-                    entryCard.classList.remove('deleting');
-                }
-            });
-    }
-}
-</script>
-
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        entryCard.style.opacity = '1';
+                        entryCard.style.pointerEvents = 'auto';
+                    });
+            }
+        }
+    </script>
+    <script src="{{ url_for('static', filename='theme_toggle.js') }}"></script>
 </body>
+
 </html>

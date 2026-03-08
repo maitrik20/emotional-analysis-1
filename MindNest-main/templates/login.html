@@ -1,81 +1,89 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login - MindNest</title>
-  <link rel="stylesheet" href="/static/login.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}">
+  <script>
+    // Blocking script to prevent theme flash
+    (function () {
+      const theme = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
-<body>
-  <div class="login-card">
-    <div class="login-header">
 
-      <h1>🧠 MindNest</h1>
-    </div>
-    <h2>Login</h2>
-
-    <form method="POST" class="login-form">
-     <!-- <h3>Sign in with Google</h3>
-
-<script src="https://accounts.google.com/gsi/client" async defer></script> -->
-
-<div id="g_id_onload"
-     data-client_id="{{ google_client_id }}"
-     data-callback="handleCredentialResponse"
-     data-context="signin">
-</div>
-
-<div class="g_id_signin"
-     data-type="standard"
-     data-theme="outline"
-     data-size="large">
-</div>
-
-
-      <div class="divider">
-        <hr /><span class="divider-text">or</span><hr />
+<body class="auth-page">
+  <div class="auth-container">
+    <a href="/" class="logo" style="margin-bottom: 2rem; display: block; text-align: center;">MindNest</a>
+    <div class="glass-card login-card">
+      <div class="auth-header">
+        <h1>Welcome Back</h1>
+        <p>Sign in to continue your wellness journey.</p>
       </div>
 
-      <input type="text" name="username" placeholder="User Id" required />
-      <input type="password" name="password" placeholder="Password" required />
+      <form method="POST" class="auth-form">
+        <div class="input-group">
+          <label>User Email</label>
+          <input type="text" name="username" placeholder="Enter your email" required autofocus>
+        </div>
+        <div class="input-group">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="••••••••" required>
+        </div>
 
-      <label class="remember-me">
-        <input type="checkbox" /> Remember me
-      </label>
+        <div class="form-footer">
+          <label class="checkbox-container">
+            <input type="checkbox">
+            <span class="checkmark"></span>
+            Remember me
+          </label>
+          <a href="#" class="forgot-link">Forgot password?</a>
+        </div>
 
-      <button type="submit" class="login-btn">Log In</button>
-      {% if error %}<div class="error">{{ error }}</div>{% endif %}
-    </form>
+        <button type="submit" class="btn btn-primary auth-btn">Login</button>
 
-    <p class="signup-text">
-      Don't have an account?
-      <a href="/signup">Sign up</a>
-    </p>
+        {% if error %}
+        <div class="auth-error">{{ error }}</div>
+        {% endif %}
+
+        <div class="divider">
+          <span>or continue with</span>
+        </div>
+
+        <div id="g_id_onload" data-client_id="{{ google_client_id }}" data-callback="handleCredentialResponse"
+          data-ux_mode="redirect" data-context="signin" style="display: flex; justify-content: center;">
+        </div>
+        <div class="g_id_signin" data-type="standard" data-theme="filled_blue" data-size="large" data-width="100%">
+        </div>
+      </form>
+
+      <p class="switch-auth">
+        New to MindNest? <a href="{{ url_for('signup') }}">Create an account</a>
+      </p>
+    </div>
   </div>
 
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     function handleCredentialResponse(response) {
-      // 'response.credential' is the user's ID token (a JWT)
-      console.log("ID Token received from Google: " + response.credential);
-
-      // Send this token to your Flask backend for verification
       fetch('/verify-google-token', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: response.credential }),
       })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          // Redirect to the home page on successful login
-          window.location.href = '/';
-        } else {
-          alert('Login Failed: ' + data.message);
-        }
-      });
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) window.location.href = '/';
+          else alert('Login Failed: ' + data.message);
+        });
     }
-</script>
+  </script>
+  <script src="{{ url_for('static', filename='theme_toggle.js') }}"></script>
 </body>
+
 </html>

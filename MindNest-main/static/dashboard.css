@@ -1,192 +1,251 @@
+/* static/dashboard.css */
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+.organic-title {
+    font-family: var(--font-heading);
+    font-size: 2.8rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    color: var(--primary);
+    letter-spacing: -1.5px;
 }
 
-body {
-    font-family: 'Segoe UI', sans-serif;
-    background: #faf6f0; /* beige background */
-    padding-top: 90px;
-    color: #3e2f1c; /* warm brown */
+.dashboard-header {
+    text-align: center;
+    margin-bottom: 5rem;
+    margin-top: 2rem;
 }
 
-/* ===== Navbar ===== */
-nav {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    background: #e8dbc6; /* beige navbar */
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-    padding: 18px 32px;
-    z-index: 1000;
-}
+/* --- Human Insight Card --- */
 
-.nav-flex {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+.insight-section {
+    margin-bottom: 4rem;
     max-width: 1200px;
-    margin: 0 auto;
-}
-.nav-auth {
-  font-weight: bold;
-  padding: 0.3rem 0.8rem;
-  background: #d7c2a6; /* darker beige */
-  border-radius: 6px;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0 2rem;
 }
 
-.nav-auth:hover {
-  background: #c1a985;
-  color: #fff;
-}
-.logo {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #3e2f1c;
-}
-
-.nav-links {
+.human-insight-card {
     display: flex;
-    gap: 28px;
+    padding: 3.5rem;
+    gap: 4rem;
+    align-items: center;
+    background: var(--glass-bg);
+    backdrop-filter: blur(15px);
+    box-shadow: var(--card-shadow);
+    border: 1px solid var(--glass-border);
+    border-radius: 32px;
 }
 
-.nav-links a {
-    text-decoration: none;
-    color: #5a4633;
-    font-weight: 500;
-    font-size: 1rem;
-    padding: 6px 10px;
-    border-radius: 6px;
-    transition: all 0.3s ease;
+.insight-content {
+    flex: 2;
 }
 
-.nav-links a:hover {
-    background-color: #d7c2a6;
-    color: #fff;
+.insight-badge {
+    background: rgba(212, 163, 115, 0.1);
+    color: var(--secondary);
+    padding: 0.5rem 1.2rem;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    display: inline-block;
+    margin-bottom: 2rem;
 }
 
-/* ===== Dashboard Container ===== */
-.container {
-    max-width: 800px;
-    margin: 0 auto;
-    background: #fff;
-    padding: 30px 24px;
-    border-radius: 20px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+.human-insight-card h2 {
+    font-size: 2.2rem;
+    margin-bottom: 1.5rem;
+    line-height: 1.2;
+    color: var(--text-color);
+}
+
+.human-insight-card p {
+    color: var(--text-muted);
+    font-size: 1.15rem;
+    line-height: 1.8;
+}
+
+.human-illustration {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+}
+
+.organic-blob {
+    width: 220px;
+    height: 220px;
+    background: linear-gradient(135deg, var(--primary-light) 0%, var(--secondary-light) 100%);
+    filter: blur(50px);
+    opacity: 0.6;
+    border-radius: 50%;
+    animation: blob-float 12s infinite ease-in-out;
+}
+
+@keyframes blob-float {
+
+    0%,
+    100% {
+        transform: scale(1) translate(0, 0);
+    }
+
+    33% {
+        transform: scale(1.1) translate(15px, -10px);
+    }
+
+    66% {
+        transform: scale(0.9) translate(-10px, 15px);
+    }
+}
+
+/* --- Organic Stats Row --- */
+
+.stats-organic-row {
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    margin-bottom: 5rem;
+    flex-wrap: wrap;
+}
+
+.stat-bubble {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--card-shadow);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stat-bubble:hover {
+    transform: translateY(-10px) scale(1.05);
+    border-color: var(--secondary);
+    box-shadow: 0 15px 40px rgba(212, 163, 115, 0.15);
+}
+
+.stat-bubble.highlight {
+    background: linear-gradient(135deg, var(--primary-light), transparent);
+    border-color: var(--accent);
+}
+
+.bubble-val {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--text-color);
+    font-family: var(--font-heading);
+}
+
+.bubble-label {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 0.5rem;
+}
+
+/* --- Organic Charts Grid --- */
+
+.charts-organic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 3rem;
+    max-width: 1200px;
+    margin: 0 auto 5rem;
+    padding: 0 2rem;
+}
+
+.chart-organic-container {
+    padding: 3rem;
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border-radius: 24px;
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--card-shadow);
+}
+
+.chart-header {
+    margin-bottom: 2.5rem;
+}
+
+.chart-header h3 {
+    font-size: 1.5rem;
+    color: var(--text-color);
+    margin-bottom: 0.5rem;
+}
+
+.chart-header p {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+}
+
+/* --- Reflection Corner --- */
+
+.reflection-corner {
+    background: var(--bg-color);
+    padding: 6rem 0;
     text-align: center;
 }
 
-/* ===== Title ===== */
-h2 {
-    font-size: 1.8rem;
-    font-weight: bold;
-    margin-bottom: 30px;
-    color: #5a4633;
+.reflection-card {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 4rem;
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    border-radius: 32px;
+    border: 1px dashed var(--secondary);
+    box-shadow: var(--card-shadow);
 }
 
-/* ===== Charts ===== */
-canvas {
-    width: 100% !important;
-    margin-bottom: 30px;
-    background: #fff;
-    padding: 20px;
-    border-radius: 16px;
-    border: 1px solid #c1a985;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+.reflection-card h3 {
+    font-size: 1.6rem;
+    color: var(--secondary);
+    margin-bottom: 1.5rem;
 }
 
-/* ===== Legend ===== */
-.legend {
-    margin-top: 10px;
-    font-size: 1rem;
-    color: #3e2f1c;
+.prompt-text {
+    font-size: 1.5rem;
+    font-style: italic;
+    color: var(--text-color);
+    margin-bottom: 3rem;
+    line-height: 1.6;
+    font-family: var(--font-heading);
 }
 
-.legend b {
-    display: block;
-    margin-bottom: 8px;
+.dashboard-footer-actions {
+    margin-top: 4rem;
+    margin-bottom: 6rem;
+    text-align: center;
 }
 
-/* ===== Back Link ===== */
-a.back-link {
-    display: inline-block;
-    margin-top: 25px;
-    color: #a66d2f;
-    font-weight: bold;
+.text-link {
+    color: var(--primary);
+    font-weight: 600;
     text-decoration: none;
-    transition: color 0.2s;
+    font-size: 1.1rem;
+    border-bottom: 2px solid var(--primary-light);
+    padding-bottom: 2px;
 }
 
-a.back-link:hover {
-    color: #875826;
-    text-decoration: underline;
+.text-link:hover {
+    color: var(--secondary);
+    border-color: var(--secondary-light);
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 768px) {
-    nav {
-        padding: 12px 20px;
-    }
-    .nav-flex {
+    .human-insight-card {
         flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
+        text-align: center;
+        padding: 2.5rem;
     }
-    .logo {
-        font-size: 1.3rem;
-    }
-    .nav-links {
-        flex-wrap: wrap;
-        gap: 16px;
-    }
-    .nav-links a {
-        font-size: 0.9rem;
-        padding: 4px 8px;
-    }
-    .container {
-        margin: 20px;
-        padding: 20px;
-    }
-    h2 {
-        font-size: 1.5rem;
-    }
-    canvas {
-        padding: 15px;
-    }
-}
 
-@media (max-width: 480px) {
-    nav {
-        padding: 10px 16px;
-    }
-    .nav-flex {
-        gap: 8px;
-    }
-    .logo {
-        font-size: 1.2rem;
-    }
-    .nav-links {
-        gap: 12px;
-    }
-    .nav-links a {
-        font-size: 0.85rem;
-        padding: 3px 6px;
-    }
-    .container {
-        margin: 10px;
-        padding: 16px;
-    }
-    h2 {
-        font-size: 1.3rem;
-        margin-bottom: 20px;
-    }
-    canvas {
-        padding: 10px;
-    }
-    .legend {
-        font-size: 0.9rem;
+    .organic-title {
+        font-size: 2.2rem;
     }
 }

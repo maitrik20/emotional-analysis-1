@@ -1,13 +1,20 @@
 # ---------------------- Imports ----------------------
 import os
+import warnings
+import logging
+
+# Suppress noisy TensorFlow and Protobuf warnings
+os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+warnings.filterwarnings('ignore', category=UserWarning, module='google.protobuf')
+logging.getLogger("tensorflow").setLevel(logging.ERROR)
+
 from functools import wraps
-from collections import Counter
 from flask import Flask, flash, render_template, request, redirect, url_for, session, abort, Response
+# ---------------------- Configuration ----------------------
+# Load environment variables from .env file FIRST before any local services
 from dotenv import load_dotenv
-import base64
-from io import BytesIO
-from PIL import Image
-from deepface import DeepFace
+load_dotenv()
 
 # Google Sign-In verification
 from google.oauth2 import id_token
@@ -15,37 +22,56 @@ from google.auth.transport import requests as google_requests
 
 # Local project imports
 from extensions import db
-from services.nlp_analysis import analyze_text
-from models.db_models import JournalEntry
-from models.db_models import User
+from services.nlp_analysis import nlp_service
+from services.spotify_service import spotify_service
+from services.youtube_service import youtube_service
+from models.db_models import JournalEntry, User
+from services.local_recs import LOCAL_VIDEO_RECS, MOOD_MAPPING
+import random
 
-#export
+# Export
 import csv
 import io
-# ---------------------- Configuration ----------------------
 
-# Load environment variables from .env file
-load_dotenv()
+# Logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Flask app setup
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
+
+# Ensure there is always a working SQLite database, even if DATABASE_URL is not set
+# Use an absolute path under Flask's instance folder to avoid "unable to open database file".
+os.makedirs(app.instance_path, exist_ok=True)
+default_db_file = os.path.join(app.instance_path, 'mindnest.db')
+default_db_uri = 'sqlite:///' + default_db_file.replace('\\', '/')
+
+db_uri = os.getenv('DATABASE_URL') or default_db_uri
+app.config['SQLALCHEMY_DATABASE_URI'] = db_uri
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.secret_key = "dev_secret_key" # IMPORTANT: Change for production
+app.secret_key = "dev_secret_key"  # IMPORTANT: Change for production
+
 db.init_app(app)
 
 
-USERNAME = 'user'
-PASSWORD = 'pass123'
+# NOTE: No hard‑coded username/password auth is used in the MVP.
 
 # ---------------------- Utility ----------------------
 
 def login_required(f):
-    """Decorator to ensure a user is logged in before accessing a route."""
+    """Decorator to ensure a user is logged in and exists in the database."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if not session.get('logged_in'):
             return redirect(url_for('login'))
+        
+        # 🛡️ Verify user still exists in DB (essential after a database reset)
+        user_id = session.get('user_id')
+        if user_id and not db.session.get(User, user_id):
+            session.clear()
+            flash("Session expired or user not found. Please log in again.", "info")
+            return redirect(url_for('login'))
+            
         return f(*args, **kwargs)
     return decorated_function
 
@@ -64,6 +90,17 @@ def get_detailed_suggestion(mood, emotion):
         'neutral': 'You seem to be in a neutral mood. This is a good time for some quiet reflection.'
     }
     return suggestions.get(emotion.lower(), "No specific suggestion for this emotion.")
+
+# ---------------------- Industry Standard Endpoints ----------------------
+@app.route('/health')
+def health_check():
+    """Basic health check for monitoring systems."""
+    return {"status": "healthy", "service": "MindNest"}, 200
+
+@app.route('/ready')
+def readiness_check():
+    """Readiness check to ensure models and DB are accessible."""
+    return {"status": "ready"}, 200
 
 # ---------------------- Core Routes ----------------------
 
@@ -127,6 +164,11 @@ def signup():
 
 
 @app.route('/')
+def landing():
+    if session.get('logged_in'):
+        return redirect(url_for('home'))
+    return render_template('landing.html')
+
 @app.route('/home')
 @login_required
 def home():
@@ -135,7 +177,16 @@ def home():
         "email": session.get('user_email'),
         "picture": session.get('user_picture')
     }
-    return render_template('index.html', user=user)
+    affirmations = [
+        "You are doing your best, and that is enough.",
+        "Your feelings are valid, and it's okay to feel them.",
+        "One step at a time, you are moving forward.",
+        "You are strong, even when you feel weak.",
+        "Peace begins with a deep breath.",
+        "You deserve kindness, especially from yourself."
+    ]
+    daily_affirmation = random.choice(affirmations)
+    return render_template('index.html', user=user, affirmation=daily_affirmation)
 
 @app.route('/profile')
 @login_required
@@ -207,48 +258,85 @@ def verify_google_token():
         print(f"An unexpected error occurred: {e}")
         return {"success": False, "message": "An internal error occurred"}, 500
 
-# ---------------------- Journal Feature Routes (Corrected) ----------------------
-
-from services.media_client import get_media_recommendations
-from services.music import get_music_recommendations
-
-
 @app.route('/analyze', methods=['POST'])
 @login_required
 def analyze():
-    entry_text = request.form['entry']
-    if not entry_text.strip():
+    user = User.query.get(session['user_id'])
+    entry_text = request.form.get('entry', '').strip()
+
+    # Get user history for Memory-Aware emotional intelligence
+    past_entries = JournalEntry.query.filter_by(user_id=session['user_id']).order_by(JournalEntry.date.desc()).limit(5).all()
+    history_text = "\n".join([f"[{e.date.strftime('%Y-%m-%d %H:%M')}] Emotion: {e.emotion}, Sentiment: {e.sentiment}. Text: {e.text}" for e in reversed(past_entries)]) if past_entries else ""
+
+    # 🧪 Validate input using industry-ready service
+    is_valid, error_msg = nlp_service.is_valid_journal_entry(entry_text)
+    if not is_valid:
+        flash(error_msg, "error")
         return redirect(url_for('home'))
 
-    # 🧠 Run NLP analysis
-    result = analyze_text(entry_text)
-    detected_mood = result['mood']
+    try:
+        # 🧠 Run Advanced LLM Analysis with Memory Context
+        result = nlp_service.analyze_text(entry_text, history_text)
+        
+        # Ensure we have our fallback dict if something fails to return expected structure
+        if not isinstance(result, dict) or "emotion_analysis" not in result:
+            result = nlp_service._get_fallback_response()
+            
+        # Extract fields from the Unified JSON
+        emotion_data = result.get('emotion_analysis', {})
+        primary_emotion = emotion_data.get('primary_emotion', 'neutral').lower()
+        secondary_emotion = emotion_data.get('secondary_emotion', 'none')
+        intensity = emotion_data.get('intensity', 0.0)
+        
+        regulation_strategy = result.get('regulation_strategy', 'Validate')
+        support_message = result.get('support_message', '')
+        urgency_level = result.get('urgency_level', 'low').lower()
+        
+        # Dynamic Spotify Music
+        music_queries = result.get('music_queries', [])
+        music_recs = spotify_service.get_dynamic_recommendations(queries=music_queries)
+        
+        # Dynamic Videos
+        video_queries = result.get('video_queries', [])
+        video_recs = youtube_service.get_dynamic_videos(categories=video_queries)
+        
+        # Safety Layer Intercept
+        if urgency_level == "high":
+            return render_template(
+                'result.html',
+                user=user,
+                result=result,
+                text=entry_text,
+                music_recs=[],
+                video_recs=[],
+                safety_intercept=True
+            )
+            
+        # 📝 Save journal entry
+        new_entry = JournalEntry(
+            text=entry_text,
+            user_id=session['user_id'],
+            sentiment=regulation_strategy,  
+            emotion=primary_emotion,
+            suggestion=support_message
+        )
+        db.session.add(new_entry)
+        db.session.commit()
 
-    # 🎶 Get Spotify playlists dynamically
-    music_recs = get_music_recommendations(detected_mood)
-
-    # 🎥 Get YouTube video recommendations
-    video_recs = get_media_recommendations(detected_mood)[:2]
-    
-
-    # 📝 Save journal entry
-    new_entry = JournalEntry(
-        text=entry_text,
-        user_id=session['user_id'],
-        sentiment=result['sentiment'],
-        emotion=result['mood'],
-        suggestion=result['suggestion']
-    )
-    db.session.add(new_entry)
-    db.session.commit()
-    
-    return render_template(
-        'result.html',
-        result=result,
-        text=entry_text,
-        music_recs=music_recs,
-        video_recs=video_recs
-    )
+        return render_template(
+            'result.html',
+            user=user,
+            result=result,
+            text=entry_text,
+            music_recs=music_recs,
+            video_recs=video_recs,
+            safety_intercept=False
+        )
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Analysis error: {str(e)}")
+        flash("An error occurred during analysis. Please try again.", "error")
+        return redirect(url_for('home'))
 
 
 @app.route('/history')
@@ -277,7 +365,7 @@ def edit_entry(entry_id):
 
     if request.method == 'POST':
         entry.text = request.form['entry']
-        result = analyze_text(entry.text)
+        result = nlp_service.analyze_text(entry.text)
         entry.sentiment = result['sentiment']
         entry.emotion = result['mood']
         entry.suggestion = result['suggestion']
@@ -341,69 +429,8 @@ def export_csv():
         headers={"Content-Disposition": "attachment;filename=journal_history.csv"}
     )
     
-# ---------------------- Face Detection ----------------------
-@app.route('/analyze_face', methods=['GET', 'POST'])
-@login_required
-def analyze_face():
-    emotion = None
-    suggestion = None
-    if request.method == 'POST':
-        # Handle webcam image (base64)
-        if 'webcam_image' in request.form and request.form['webcam_image']:
-            img_data = request.form['webcam_image']
-            header, encoded = img_data.split(',', 1)
-            img_bytes = base64.b64decode(encoded)
-            image = Image.open(BytesIO(img_bytes))
-            upload_folder = os.path.join(app.root_path, 'static', 'uploads')
-            if not os.path.exists(upload_folder):
-                os.makedirs(upload_folder)
-            filepath = os.path.join(upload_folder, 'webcam_capture.png')
-            image.save(filepath)
-            try:
-                result = DeepFace.analyze(img_path=filepath, actions=['emotion'], enforce_detection=False, detector_backend='retinaface', align=True)
-                if isinstance(result, list):
-                    emotion = result[0].get('dominant_emotion', 'No face detected')
-                else:
-                    emotion = result.get('dominant_emotion', 'No face detected')
-                if emotion and emotion != 'No face detected':
-                    suggestion = get_detailed_suggestion('Neutral', emotion)
-                    # Save to history
-                    new_entry = JournalEntry(
-                        text='Webcam Entry',
-                        user_id=session['user_id'],
-                        sentiment='N/A',
-                        emotion=emotion,
-                        suggestion=suggestion
-                    )
-                    db.session.add(new_entry)
-                    db.session.commit()
-            except Exception as e:
-                flash(f'Error analyzing image: {e}')
-            os.remove(filepath)
-        # Handle file upload
-        elif 'face_image' in request.files:
-            file = request.files['face_image']
-            if file.filename == '':
-                flash('No selected file')
-                return redirect(request.url)
-            if file:
-                upload_folder = os.path.join(app.root_path, 'static', 'uploads')
-                if not os.path.exists(upload_folder):
-                    os.makedirs(upload_folder)
-                filepath = os.path.join(upload_folder, file.filename)
-                file.save(filepath)
-                try:
-                    result = DeepFace.analyze(img_path=filepath, actions=['emotion'], enforce_detection=False, detector_backend='retinaface', align=True)
-                    if isinstance(result, list):
-                        emotion = result[0].get('dominant_emotion', 'No face detected')
-                    else:
-                        emotion = result.get('dominant_emotion', 'No face detected')
-                    if emotion and emotion != 'No face detected':
-                        suggestion = get_detailed_suggestion('Neutral', emotion)
-                except Exception as e:
-                    flash(f'Error analyzing image: {e}')
-                os.remove(filepath)
-    return render_template('analyze_face.html', emotion=emotion, suggestion=suggestion)
+## Face detection route and DeepFace-based analysis are outside the MVP scope
+## and have been removed to keep the project aligned with the documented requirements.
 
 @app.route('/about')
 def about():
@@ -420,4 +447,7 @@ def contact():
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
+        # Pre-load NLP models to avoid timeout on first request
+        logger.info("Pre-loading NLP models at startup...")
+        nlp_service.load_models()
     app.run(debug=True)

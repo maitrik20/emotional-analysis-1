@@ -16,3 +16,5 @@ client_secret.json
 
 # Local Netlify folder
 .netlify
+venv_new/
+venv/

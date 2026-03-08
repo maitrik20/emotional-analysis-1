@@ -1,283 +1,161 @@
-/* ===== Reset ===== */
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+/* static/history.css */
+
+.history-container {
+    max-width: 900px;
+    margin: 4rem auto;
+    padding: 0 2rem;
 }
 
-body {
-    font-family: 'Segoe UI', sans-serif;
-    background: #faf6f0; /* soft beige */
-    padding-top: 100px;
-    color: #3e2f1c; /* warm dark brown */
+.history-header {
+    margin-bottom: 3.5rem;
+    text-align: center;
 }
 
-/* ===== Navbar ===== */
-nav {
-    background: #e8dbc6; /* beige navbar */
-    padding: 16px 32px;
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    z-index: 1000;
-}
-.nav-auth {
-  font-weight: bold;
-  padding: 0.3rem 0.8rem;
-  background: #d7c2a6; /* darker beige */
-  border-radius: 6px;
+.history-header h1 {
+    font-family: var(--font-heading);
+    font-size: 2.5rem;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
 }
 
-.nav-auth:hover {
-  background: #c1a985;
-  color: #fff;
+.history-header p {
+    color: var(--text-muted);
+    font-size: 1.1rem;
 }
 
-.nav-container {
+/* --- Filter & Action Bar --- */
+
+.history-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 2rem;
+}
+
+.export-btn {
+    background: white;
+    color: var(--primary);
+    border: 1px solid var(--primary-light);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.export-btn:hover {
+    background: #f8faf9;
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+/* --- Entry Cards --- */
+
+.history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.history-card {
+    background: white;
+    padding: 2.5rem;
+    position: relative;
+    border: 1px solid rgba(0, 0, 0, 0.03);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+}
+
+.entry-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    max-width: 1000px;
-    margin: auto;
+    margin-bottom: 1.2rem;
 }
 
-.logo {
-    font-weight: bold;
-    font-size: 1.4rem;
-    color: #3e2f1c;
+.entry-date {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: #f8faf8;
+    padding: 0.4rem 1rem;
+    border-radius: 50px;
 }
 
-.nav-links a {
-    margin-left: 24px;
-    text-decoration: none;
-    color: #5a4633;
-    font-weight: 500;
-    font-size: 1rem;
+.entry-mood-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 0.3rem 0.8rem;
+    border-radius: 50px;
+}
+
+/* Sentiment Specific Colors */
+.badge-positive {
+    background: #ecfdf5;
+    color: #059669;
+}
+
+.badge-negative {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.badge-neutral {
+    background: #f3f4f6;
+    color: #4b5563;
+}
+
+.entry-text {
+    font-size: 1.1rem;
+    color: var(--text-color);
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+    font-family: var(--font-main);
+}
+
+.entry-footer {
+    border-top: 1px solid #f0f0f0;
+    padding-top: 1.2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.entry-suggestion {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-style: italic;
+    max-width: 80%;
+}
+
+.card-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.action-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--text-muted);
     transition: color 0.2s;
 }
 
-.nav-links a:hover {
-    color: #a66d2f;
+.delete-btn:hover {
+    color: #e74c3c;
 }
 
-/* ===== Page Container ===== */
-.history-container {
-    max-width: 680px;
-    margin: auto;
-    padding: 32px 16px;
+.edit-btn:hover {
+    color: var(--primary);
 }
 
-.history-container h1 {
-    font-size: 2.2rem;
-    margin-bottom: 24px;
+/* --- Empty State --- */
+
+.empty-history {
     text-align: center;
-    color: #5a4633;
+    padding: 5rem 2rem;
 }
 
-/* ===== Entry Cards ===== */
-.entry-card {
-    background: #fff;
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
-    border-left: 4px solid #a66d2f;
-    transition: transform 0.2s ease;
-}
-
-.entry-card:hover {
-    transform: translateY(-4px);
-}
-
-.timestamp {
-    font-size: 0.95rem;
-    color: #7a6b59;
-    margin-bottom: 12px;
-}
-
-.text {
-    font-size: 1.1rem;
-    margin-bottom: 16px;
-    color: #3e2f1c;
-    line-height: 1.5;
-}
-
-/* ===== Tags ===== */
-.tags {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
-}
-
-.tag {
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 0.95rem;
-    display: inline-block;
-    font-weight: 500;
-}
-
-.mood-tag {
-    background: #f0e6d8; /* light beige */
-    color: #5a4633;
-}
-
-.emotion-tag {
-    background: #e8dbc6;
-    color: #3e2f1c;
-}
-
-/* ===== Suggestion ===== */
-.suggestion {
-    font-style: italic;
-    color: #5a4633;
-    margin-bottom: 16px;
-}
-
-/* ===== Action Buttons ===== */
-.actions {
-    display: flex;
-    gap: 12px;
-}
-
-.btn {
-    padding: 8px 18px;
-    border-radius: 8px;
-    font-weight: 600;
-    border: 2px solid transparent;
-    cursor: pointer;
-    font-size: 0.95rem;
-    transition: all 0.2s ease;
-}
-
-/* Edit button */
-.btn.edit {
-    background: #fff;
-    border: 2px solid #a66d2f;
-    color: #a66d2f;
-}
-
-.btn.edit:hover {
-    background: #a66d2f;
-    color: #fff;
-}
-
-/* Delete button */
-.btn.delete {
-    background: #fff;
-    border: 2px solid #c62828;
-    color: #c62828;
-}
-
-.btn.delete:hover {
-    background: #c62828;
-    color: #fff;
-}
-
-/* ===== Responsive ===== */
-@media (max-width: 768px) {
-    nav {
-        padding: 12px 20px;
-    }
-    .nav-container {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-    .logo {
-        font-size: 1.2rem;
-    }
-    .nav-links a {
-        margin-left: 0;
-        margin-top: 8px;
-        font-size: 0.9rem;
-    }
-    .history-container {
-        padding: 24px 12px;
-    }
-    .history-container h1 {
-        font-size: 1.8rem;
-    }
-    .entry-card {
-        padding: 20px;
-    }
-    .text {
-        font-size: 1rem;
-    }
-    .tags {
-        gap: 8px;
-    }
-    .tag {
-        font-size: 0.9rem;
-        padding: 4px 8px;
-    }
-    .actions {
-        flex-direction: column;
-        gap: 8px;
-    }
-    .btn {
-        font-size: 0.9rem;
-        padding: 6px 14px;
-    }
-}
-
-@media (max-width: 480px) {
-    nav {
-        padding: 10px 16px;
-    }
-    .nav-container {
-        gap: 8px;
-    }
-    .logo {
-        font-size: 1.1rem;
-    }
-    .nav-links a {
-        font-size: 0.85rem;
-    }
-    .history-container {
-        padding: 20px 8px;
-    }
-    .history-container h1 {
-        font-size: 1.5rem;
-    }
-    .entry-card {
-        padding: 16px;
-        margin-bottom: 16px;
-    }
-    .timestamp {
-        font-size: 0.9rem;
-    }
-    .text {
-        font-size: 0.95rem;
-    }
-    .tags {
-        gap: 6px;
-    }
-    .tag {
-        font-size: 0.85rem;
-        padding: 3px 6px;
-    }
-    .suggestion {
-        font-size: 0.9rem;
-    }
-    .btn {
-        font-size: 0.85rem;
-        padding: 5px 12px;
-    }
-}
-
-/* ===== Print Mode ===== */
-@media print {
-    body {
-        background-color: white;
-    }
-    nav, .footer, .actions, .history-header {
-        display: none !important;
-    }
-    .entry-card {
-        box-shadow: none;
-        border: 1px solid #ccc;
-        page-break-inside: avoid;
-    }
+.empty-history h2 {
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
 }

@@ -1,233 +1,201 @@
-# services/nlp_analyzer.py
+# services/nlp_analysis.py
 
-import random
-from transformers import pipeline
+import os
+import json
+import logging
+import google.generativeai as genai
+from typing_extensions import TypedDict
+from threading import Lock
 
-# ---------------------- 1. Initialize Models ----------------------
-print("Initializing NLP models... This may take a moment on first startup.")
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-sentiment_analyzer = pipeline("sentiment-analysis", model="distilbert-base-uncased-finetuned-sst-2-english")
-emotion_classifier = pipeline("text-classification", model="SamLowe/roberta-base-go_emotions", top_k=None)
-# This model will now be used for more descriptive sentence generation
-topic_extractor = pipeline("text2text-generation", model="google/flan-t5-base")
+# Try to get the Gemini API Key
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+else:
+    logger.warning("GEMINI_API_KEY is not set in environment variables.")
 
-print("NLP models initialized successfully.")
+# Define the strict JSON schema using TypedDict for Gemini
+class EmotionAnalysisResult(TypedDict):
+    primary_emotion: str
+    secondary_emotion: str
+    intensity: float
 
+class MemoryAnalysisResult(TypedDict):
+    emotional_trend: str
+    personalized_strategy: str
+    reason: str
 
-# ---------------------- 2. Logic Core ----------------------
-# This section remains the same
-SUGGESTION_MAP = {
-    "sadness": {
-        "empathetic_text": [
-            "It sounds like you're going through a really tough time. It's completely okay to feel this way, and thank you for sharing it.",
-            "Reading this, it's clear you're carrying a heavy weight right now. Thank you for trusting this space with your feelings.",
-            "It takes courage to write about feelings like this. Please know that it's valid to feel exactly as you do."
-        ],
-        "actionable_suggestion": [
-            "Try a self-compassion exercise, like writing down one kind thing about yourself or placing a hand on your heart and taking three deep breaths.",
-            "Engage with something comforting, like wrapping yourself in a warm blanket or listening to a favorite album.",
-            "Consider reaching out to a friend or family member you trust, even just to say hello."
-        ]
-    },
-    "nervousness": {
-        "empathetic_text": [
-            "It sounds like there's a lot on your mind right now. That feeling of anxiety is tough, but let's try to find a moment of calm.",
-            "These feelings of worry are completely understandable. Let's work through them together.",
-            "It's clear you're dealing with a lot of pressure. Let's try a small exercise to ground ourselves."
-        ],
-        "actionable_suggestion": [
-            "Try the 5-4-3-2-1 grounding method: name 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell, and 1 you can taste.",
-            "Try 'Box Breathing' for one minute: Inhale for 4 seconds, hold for 4, exhale for 4, and hold for 4. This can help regulate your nervous system.",
-            "Write down all your worries on a piece of paper. Getting them out of your head can make them feel more manageable."
-        ]
-    },
-    "joy": {
-        "empathetic_text": [
-            "This is wonderful to read! It's so important to acknowledge and celebrate these moments of happiness.",
-            "Thank you for sharing this bright spot! Let's hold onto this wonderful feeling.",
-            "Reading this brought a smile to my face. It's fantastic that you had this positive experience."
-        ],
-        "actionable_suggestion": [
-            "Take a minute to really savor this feeling. What does it feel like in your body? Try to remember it for later.",
-            "Share this good news with someone! Spreading joy often amplifies it for everyone.",
-            "Capture this moment. Write down a few more details about why it feels so good, or take a picture related to the happy event."
-        ]
-    },
-    "desire": {
-        "empathetic_text": [
-            "It's clear that this is something you want very deeply. Acknowledging that strong desire is the first step.",
-            "That feeling of wanting something is a powerful motivator. Thank you for sharing what's on your mind.",
-            "Desire points us toward what we truly value. It's insightful to sit with that feeling and understand what it's telling you."
-        ],
-        "actionable_suggestion": [
-            "Try breaking down what you desire into one small, achievable step you could take this week. Small actions can make a big goal feel more real.",
-            "Consider writing down *why* you want this. Understanding the root of the desire can bring a lot of clarity and focus.",
-            "Channel that wanting energy into planning. Spend 15 minutes outlining the steps that could lead you toward this goal."
-        ]
-    },
-    "gratitude": {
-        "empathetic_text": [
-            "It's wonderful to see you acknowledging the good things. Gratitude is such a powerful feeling.",
-            "Holding onto moments of gratitude can be so uplifting. Thanks for sharing this one.",
-            "What a lovely thing to be thankful for. It's great that you're taking a moment to recognize it."
-        ],
-        "actionable_suggestion": [
-            "Share this feeling. Tell someone what you're grateful for—it can brighten their day, too.",
-            "Try 'gratitude journaling' right now. Write down two other small things from your day that brought you this feeling.",
-            "Take a moment to simply sit with this feeling of thankfulness and let it sink in. No need to do anything else."
-        ]
-    },
+class UnifiedAnalysisResult(TypedDict):
+    emotion_analysis: EmotionAnalysisResult
+    music_queries: list[str]
+    video_queries: list[str]
+    memory_analysis: MemoryAnalysisResult
+    support_message: str
+    regulation_strategy: str
+    urgency_level: str
 
-    "anger": {
-        "empathetic_text": [
-            "Anger is a completely valid and normal emotion. It's a signal that a boundary may have been crossed or that something is unjust.",
-            "It's okay to feel angry about this. Let's find a constructive way to process that powerful energy.",
-            "Thank you for sharing this. Acknowledging anger, rather than suppressing it, is a healthy first step."
-        ],
-        "actionable_suggestion": [
-            "Try to channel that physical energy. Go for a brisk walk, do some quick exercise, or even just clench and unclench your fists to release the tension safely.",
-            "Consider writing down everything you're angry about in a 'brain dump'. You don't have to show it to anyone; the act of writing it out can be a release.",
-            "Listen to some high-energy music. Sometimes, matching the energy of the emotion with music can help you process and move through it."
-        ]
-    },
+class NLPService:
+    _instance = None
+    _lock = Lock()
 
-    "remorse": {
-        "empathetic_text": [
-            "Feelings of remorse can be very heavy. It's a sign that you care deeply about your actions and their outcomes.",
-            "It's brave to confront feelings of regret. Thank you for being so honest in this space.",
-            "That feeling of wishing you could have done something differently is a powerful part of being human."
-        ],
-        "actionable_suggestion": [
-            "Focus on self-forgiveness. Write down one thing you've learned from the situation, as every experience is a chance to grow.",
-            "Think about what is within your control right now. Can you make amends, or can you plan to act differently in the future?",
-            "Remind yourself that everyone makes mistakes. Try talking to yourself with the same kindness you would offer a good friend in the same situation."
-        ]
-    },
-    "default": {
-        "empathetic_text": ["Thank you for sharing your thoughts today. Taking the time to journal is a wonderful act of self-care."],
-        "actionable_suggestion": ["As you reflect, consider one small thing you're looking forward to this week."]
-    }
-}
-# Aliases
-# In services/nlp_analyzer.py
+    def __new__(cls):
+        """Implement Singleton pattern."""
+        with cls._lock:
+            if cls._instance is None:
+                cls._instance = super(NLPService, cls).__new__(cls)
+                cls._instance._initialized = False
+        return cls._instance
 
-# Aliases
-SUGGESTION_MAP["disappointment"] = SUGGESTION_MAP["sadness"]
-SUGGESTION_MAP["grief"] = SUGGESTION_MAP["sadness"]
-SUGGESTION_MAP["remorse"] = SUGGESTION_MAP["sadness"]
-SUGGESTION_MAP["embarrassment"] = SUGGESTION_MAP["sadness"]
+    def __init__(self):
+        if self._initialized:
+            return
+            
+        self._initialized = True
+        logger.info("NLPService (MindNest AI LLM) initialized.")
+        
+        self.model = genai.GenerativeModel(
+            model_name="gemini-1.5-flash",
+            system_instruction=(
+                "You are the recommendation intelligence system for MindNest. Your goal is to generate highly relevant music and video suggestions based on the user's emotional journal entry.\n\n"
+                "STEP 1: Emotion Detection\n"
+                "- Extract primary_emotion, secondary_emotion, and emotional intensity (0.0 to 1.0).\n\n"
+                "STEP 2: Emotional Regulation Goal\n"
+                "- Decide the best emotional direction (regulation_strategy): calm the user, uplift mood, increase motivation, provide emotional validation, or reduce anxiety.\n\n"
+                "STEP 3: Generate Dynamic Music Queries\n"
+                "- Create Spotify search queries dynamically (e.g., 'uplifting acoustic songs for motivation Hindi', 'deep focus instrumental music'). Return exactly 3 queries. Prefer Hindi/Indian regional content if appropriate.\n\n"
+                "STEP 4: Generate Dynamic YouTube Queries\n"
+                "- Generate helpful video searches (e.g., '10 minute breathing exercise for anxiety Hindi', 'relaxing nature video for stress relief'). Return exactly 3 search queries. Strongly prefer Hindi / Indian regional content suggestions.\n\n"
+                "STEP 5: Memory-Aware Emotional Intelligence\n"
+                "You will receive the user's past journal entries (if available). Provide:\n"
+                "- emotional_trend: Pattern across time.\n"
+                "- personalized_strategy: Specific advice based on history.\n"
+                "- reason: Why you chose this strategy.\n\n"
+                "STEP 6: Safety Layer & Support\n"
+                "If user expresses: 'suicide', 'kill myself', 'end my life', 'self harm'\n"
+                "Then set urgency_level = 'high'. Otherwise 'low'.\n"
+                "- Provide an empathetic, non-clinical, short support_message encouraging them gently."
+            )
+        )
 
-SUGGESTION_MAP["excitement"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["gratitude"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["love"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["optimism"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["admiration"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["approval"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["caring"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["pride"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["relief"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["amusement"] = SUGGESTION_MAP["joy"]
-SUGGESTION_MAP["surprise"] = SUGGESTION_MAP["joy"]
+    def load_models(self):
+        """No-op for LLM API, keeps compatibility with old code logic."""
+        return True
 
-SUGGESTION_MAP["fear"] = SUGGESTION_MAP["nervousness"]
-SUGGESTION_MAP["annoyance"] = SUGGESTION_MAP["nervousness"]
+    @staticmethod
+    def is_valid_journal_entry(text: str) -> tuple[bool, str]:
+        """Validate that the user's input is a meaningful journal entry."""
+        text = text.strip()
+        if not text:
+            return False, "Please write something about how you're feeling."
 
-SUGGESTION_MAP["disgust"] = SUGGESTION_MAP["anger"]
-SUGGESTION_MAP["disapproval"] = SUGGESTION_MAP["anger"]
+        words = text.split()
+        vowels = set('aeiouAEIOU')
+        letters = [c for c in text if c.isalpha()]
 
-# Ensure desire has its own entry or an alias
-SUGGESTION_MAP["desire"] = SUGGESTION_MAP.get("desire", SUGGESTION_MAP["default"])
+        if letters:
+            vowel_ratio = sum(1 for c in letters if c in vowels) / len(letters)
+            if vowel_ratio < 0.12:
+                return False, "That looks like gibberish. Please use real words."
 
-SUGGESTION_MAP["neutral"] = SUGGESTION_MAP["default"]
-SUGGESTION_MAP["curiosity"] = SUGGESTION_MAP["default"]
-SUGGESTION_MAP["realization"] = SUGGESTION_MAP["default"]
-SUGGESTION_MAP["confusion"] = SUGGESTION_MAP["default"]
+        return True, ""
 
-# ---------------------- 3. Functions  ----------------------
+    def analyze_text(self, text, history_text=""):
+        """Advanced LLM-based analysis returning Unified JSON with Memory and Spotify logic."""
+        if not text or not text.strip():
+            return self._get_fallback_response(text)
 
-#  an advanced prompt to generate a full sentence.
-def generate_empathetic_sentence(journal_text):
-    """
-    Uses a generative model to create a full empathetic sentence that
-    acknowledges the user's specific situation without repeating it.
-    """
-    prompt = f"""
-    You are an empathetic companion. Your task is to read a user's journal entry and write a single, new sentence that paraphrases their core feeling or situation.
+        if not GEMINI_API_KEY:
+            logger.error("Cannot analyze text: GEMINI_API_KEY is missing. Using dynamic fallback heuristics.")
+            return self._get_fallback_response(text)
+            
+        # Combine current entry and history for LLM context
+        prompt_content = f"--- PREVIOUS ENTRIES (HISTORY) ---\n{history_text}\n\n--- CURRENT NEW ENTRY ---\n{text}"
 
-    **CRITICAL RULE:** You must NOT copy any phrases or full sentences from the user's entry. Your sentence must be your own words.Always speak in the second person (use "you" and "your").Do NOT use the first person ("I", "me", "my").Do NOT share your own opinions, feelings, or plans.Do NOT copy sentences from the user's entry.
+        try:
+            # Generate the response matching the strict JSON schema
+            response = self.model.generate_content(
+                prompt_content,
+                generation_config=genai.GenerationConfig(
+                    response_mime_type="application/json",
+                    response_schema=UnifiedAnalysisResult,
+                    temperature=0.4,
+                ),
+            )
+            
+            # The response text is guaranteed to be JSON matching the schema
+            result_dict = json.loads(response.text)
+            return result_dict
 
-    [Example]
-    User's Entry: "I studied all week for the test but I still failed. I feel like a total idiot."
-    Your Empathetic Paraphrase: "It sounds incredibly discouraging to have worked so hard and not gotten the result you hoped for."
+        except Exception as e:
+            logger.error(f"LLM Analysis failed: {str(e)}")
+            return self._get_fallback_response(text)
 
-    [User's Entry]
-    "{journal_text}"
+    def _get_fallback_response(self, text=""):
+        t = text.lower()
+        
+        urgency = "low"
+        
+        # 🚨 Safety Interceptor (High Priority)
+        if any(word in t for word in ["suicide", "kill myself", "end my life", "self harm", "die", "harm myself"]):
+            prim = "distress"
+            m_queries = []
+            v_queries = []
+            sup = "Your life has immense value. Please know that you are not alone and there is support available right now. We strongly encourage you to reach out to a professional or someone you trust."
+            reg = "Crisis Support"
+            urgency = "high"
+        # Heuristic Dynamic Fallback since the LLM Key is missing
+        elif any(word in t for word in ["angry", "mad", "frustrated", "hate", "terrible"]):
+            prim = "anger"
+            m_queries = ["calming acoustic instrumental hindi", "peaceful flute music for anger", "soft soothing ambient focus"]
+            v_queries = ["anger management meditation hindi", "letting go of anger breathwork", "calming visuals nature sounds"]
+            sup = "It's completely valid to feel angry right now. Let's try to ground that energy peacefully."
+            reg = "Calm"
+        elif any(word in t for word in ["sad", "down", "depressed", "lonely", "cry"]):
+            prim = "sadness"
+            m_queries = ["uplifting gentle acoustic hindi", "comforting soft pop for sadness", "hopeful instrumental background"]
+            v_queries = ["guided meditation for sadness hindi", "comforting words for lonely times", "beautiful nature walk vlog"]
+            sup = "I hear you. It's perfectly okay to feel sad. Please be gentle with yourself today."
+            reg = "Uplift"
+        elif any(word in t for word in ["happy", "joy", "excited", "amazing", "great"]):
+            prim = "joy"
+            m_queries = ["upbeat bollywood celebration music", "happy morning pop songs hindi", "feel good energetic hits"]
+            v_queries = ["morning motivation speech hindi", "beautiful positive daily affirmations", "upbeat vlog aesthetic"]
+            sup = "That's wonderful to hear! Hold onto this positive energy and keep thriving."
+            reg = "Energize"
+        elif any(word in t for word in ["stress", "anxious", "nervous", "worry", "overwhelmed", "tension"]):
+            prim = "nervousness"
+            m_queries = ["anxiety relief lo-fi beats", "stress relief calming hindi piano", "deep focus minimal instrumental"]
+            v_queries = ["10 minute anxiety relief meditation hindi", "deep breathing exercises for stress", "relaxing visuals for overthinking"]
+            sup = "You seem stressed. Let's take a deep breath together. You can handle this."
+            reg = "Reduce Anxiety"
+        else:
+            prim = "neutral"
+            m_queries = ["relaxing background acoustic", "lo-fi chill beats focus", "gentle instrumental peaceful"]
+            v_queries = ["relaxing nature scenery meditation", "mindfulness for neutral days", "daily reflection guided meditation"]
+            sup = "Keep sharing your thoughts at your own pace. I'm here to listen."
+            reg = "Validate"
 
-    [Your Empathetic Paraphrase]
-    """
-    try:
-        # Increased token limit to allow for a full, descriptive sentence.
-        outputs = topic_extractor(prompt, max_new_tokens=50, num_beams=5, early_stopping=True)
-        return outputs[0]['generated_text'].strip()
-    except Exception as e:
-        print(f"Empathetic sentence generation failed: {e}")
-        return ""
-
-# This function remains the same, but will receive the new, longer snippet.
-def get_empathetic_suggestion(emotion, personalized_snippet):
-    suggestion_data = SUGGESTION_MAP.get(emotion, SUGGESTION_MAP.get("default", {}))
-    chosen_intro = random.choice(suggestion_data.get('empathetic_text', [""]))
-    chosen_action = random.choice(suggestion_data.get('actionable_suggestion', [""]))
-    
-    # We add an extra space only if the snippet exists, to keep formatting clean.
-    full_suggestion = f"{chosen_intro}{' ' + personalized_snippet if personalized_snippet else ''} {chosen_action}"
-    
-    return full_suggestion
-
-# ✨ UPDATED LOGIC: This function now calls the new sentence generator.
-def analyze_text(text):
-    """
-    Function to analyze text using the final hybrid approach.
-    """
-    if not text or not text.strip():
-        # No changes to empty input handling
-        default_suggestion_data = SUGGESTION_MAP["default"]
-        chosen_intro = random.choice(default_suggestion_data['empathetic_text'])
-        chosen_action = random.choice(default_suggestion_data['actionable_suggestion'])
         return {
-            "text": text, "mood": "Neutral", "sentiment": "NEUTRAL",
-            "suggestion": f"{chosen_intro} {chosen_action}"
+            "emotion_analysis": {
+                "primary_emotion": prim,
+                "secondary_emotion": "calm",
+                "intensity": 0.5
+            },
+            "music_queries": m_queries,
+            "video_queries": v_queries,
+            "memory_analysis": {
+                "emotional_trend": "Insufficient data.",
+                "personalized_strategy": "Keep journaling to unlock memory awareness.",
+                "reason": "Not enough API access for deep history analysis."
+            },
+            "regulation_strategy": reg,
+            "urgency_level": urgency,
+            "support_message": sup
         }
 
-    # Step 1: Core analysis
-    sentiment_label = sentiment_analyzer(text)[0]['label']
-    emotion_result = emotion_classifier(text)
-    print(f"DEBUG: emotion_result = {emotion_result}")
-    # Fix extraction of primary_emotion based on actual structure
-    if emotion_result and isinstance(emotion_result, list):
-        if isinstance(emotion_result[0], dict) and 'label' in emotion_result[0]:
-            primary_emotion = emotion_result[0]['label']
-        elif isinstance(emotion_result[0], list) and len(emotion_result[0]) > 0 and 'label' in emotion_result[0][0]:
-            primary_emotion = emotion_result[0][0]['label']
-        else:
-            primary_emotion = "neutral"
-    else:
-        primary_emotion = "neutral"
-
-    # Step 2: Generate the new, full empathetic sentence.
-    empathetic_sentence = generate_empathetic_sentence(text)
-    
-    # Safety check for overly long or repetitive sentences.
-    if len(empathetic_sentence.split()) > 30 or empathetic_sentence.lower() in text.lower():
-        empathetic_sentence = ""
-
-    # Step 3: Get the full suggestion using the new sentence
-    suggestion = get_empathetic_suggestion(primary_emotion, empathetic_sentence)
-
-    # Step 4: Return the final dictionary
-    return {
-        "text": text,
-        "mood": primary_emotion.capitalize(),
-        "sentiment": sentiment_label,
-        "suggestion": suggestion
-    }
+# Global instance for easy import
+nlp_service = NLPService()

@@ -1,191 +1,240 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mood Dashboard</title>
-
-    <!-- Chart.js -->
+    <title>Your Emotional Pulse - MindNest</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
-
-    <!-- Custom CSS -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='footer.css') }}">
+    <script>
+        // Blocking script to prevent theme flash
+        (function () {
+            const theme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
 </head>
+
 <body>
-
-<!-- Navigation -->
-<nav>
-    <div class="nav-flex">
-        <div class="logo">
-           🧠 MindNest
+    <nav>
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="logo">MindNest</a>
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}">Home</a>
+                <a href="{{ url_for('dashboard') }}">My Pulse</a>
+                <a href="{{ url_for('history') }}">Journal</a>
+                <button class="theme-toggle" title="Toggle Theme"></button>
+                <a href="{{ url_for('profile') }}">
+                    {% if session.get('user_picture') %}
+                    <img src="{{ session.get('user_picture') }}" alt="Profile" class="nav-avatar">
+                    {% else %}
+                    <span style="font-size: 1.5rem">👤</span>
+                    {% endif %}
+                </a>
+            </div>
         </div>
-        <div class="nav-links">
-            <a href="{{ url_for('home') }}">Home</a>
-            <!-- <a href="{{ url_for('dashboard') }}">Dashboard</a> -->
-            <a href="{{ url_for('history') }}">History</a>
-            <!-- <a href="{{ url_for('analyze_face') }}">Face Emotion</a> -->
-           
-            {% if session.get('logged_in') %}
-                {% if session.get('user_picture') %}
-                    <a href="{{ url_for('profile') }}"><img src="{{ session.get('user_picture') }}" alt="{{ session.get('user_name') }}" class="nav-avatar" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-left:12px;border:2px solid rgba(255,255,255,0.6);" /></a>
-                {% else %}
-                    <a href="{{ url_for('profile') }}" class="nav-avatar" style="margin-left:12px;">👤</a>
-                {% endif %}
-            {% else %}
-                <a href="{{ url_for('login') }}" class="nav-auth">Login</a>
-            {% endif %}
+    </nav>
+
+    <main class="content">
+        <header class="dashboard-header">
+            <h1 class="organic-title">Hello, {{ session.get('user_name', 'Friend') }}</h1>
+            <p class="subtitle">Here's how your heart has been speaking lately.</p>
+        </header>
+
+        <!-- Conversational Insight Card -->
+        <section class="insight-section">
+            <div class="glass-card human-insight-card">
+                <div class="insight-content">
+                    <span class="insight-badge">A Moment of Reflection</span>
+                    <h2 id="conversationalMessage">Looking for patterns in your journal...</h2>
+                    <p id="insightSubtext">Every word you write is a step toward understanding yourself better.</p>
+                </div>
+                <div class="human-illustration">
+                    <div class="organic-blob"></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="stats-organic-row">
+            <div class="stat-bubble">
+                <span class="bubble-val">{{ dates|length }}</span>
+                <span class="bubble-label">Reflections</span>
+            </div>
+            <div class="stat-bubble">
+                <span class="bubble-val" id="topEmotionBubble">...</span>
+                <span class="bubble-label">Core Vibe</span>
+            </div>
+            <div class="stat-bubble highlight">
+                <span class="bubble-val">✨</span>
+                <span class="bubble-label">Growing</span>
+            </div>
         </div>
-    </div>
-</nav>
 
-<!-- Dashboard Content -->
-<div class="container">
-    <h2>Mood & Emotion Dashboard</h2>
+        <div class="charts-organic-grid">
+            <div class="glass-card chart-organic-container">
+                <div class="chart-header">
+                    <h3>Your Emotional Wave</h3>
+                    <p>Visualizing the high and low tides of your sentiment.</p>
+                </div>
+                <canvas id="moodChart"></canvas>
+            </div>
 
-    <!-- Mood Chart -->
-    <canvas id="moodChart" height="400"></canvas>
-
-    <!-- Emotion Chart -->
-    <canvas id="emotionChart" height="400"></canvas>
-
-    <div class="legend">
-    <b>Sentiment Mapping:</b> Positive = 1, Neutral = 0, Negative = -1<br>
-    <b>Emotion Mapping:</b> Joy/Excitement = 2, Surprise = 1, Neutral = 0, Sadness = -1, Nervousness = -2, Anger = -3, Fear = -4, Disgust = -5
-    </div>
-
-    <!-- Back Link -->
-    <a class="back-link" href="{{ url_for('home') }}">← Back to Journal</a>
-</div>
-<footer class="footer">
-    <div class="footer-content">
-        <div class="footer-left">
-            <span class="footer-logo">🧠 MindNest</span><br>
-            <span style="font-size:0.97em;color:#000000;">&copy; 2025 MindNest. All rights reserved.</span>
+            <div class="glass-card chart-organic-container">
+                <div class="chart-header">
+                    <h3>Feelings Map</h3>
+                    <p>A breakdown of the specific emotions you've shared.</p>
+                </div>
+                <canvas id="emotionChart"></canvas>
+            </div>
         </div>
-        <div class="footer-center">
-            <a href="/about">About</a>
-            <a href="/contact">Contact</a>
-            <a href="/privacy">Privacy Policy</a>
-            <!-- <a href="/terms">Terms</a> -->
+
+        <!-- Reflection Corner -->
+        <section class="reflection-corner">
+            <div class="glass-card reflection-card">
+                <h3>Today's Gentle Prompt</h3>
+                <p class="prompt-text">"If you could say one thing to your future self about today, what would it be?"
+                </p>
+                <a href="{{ url_for('home') }}" class="btn btn-primary organic-btn">Write it down</a>
+            </div>
+        </section>
+
+        <div class="dashboard-footer-actions">
+            <a href="{{ url_for('history') }}" class="text-link">Explore your full journal history →</a>
         </div>
-        <div class="footer-right">
-            <span>Follow us:</span>
-            <a href="https://twitter.com/" target="_blank" aria-label="Twitter"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/twitter.svg" alt="Twitter" style="height:20px;width:20px;vertical-align:middle;"></a>
-            <a href="https://facebook.com/" target="_blank" aria-label="Facebook"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/facebook.svg" alt="Facebook" style="height:20px;width:20px;vertical-align:middle;"></a>
-            <a href="mailto:support@mindnest.com" aria-label="Email"><img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/maildotru.svg" alt="Email" style="height:20px;width:20px;vertical-align:middle;"></a>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2025 MindNest. Handcrafted for your peace of mind.</p>
+            <div class="footer-links">
+                <a href="{{ url_for('about') }}">About</a>
+                <a href="{{ url_for('privacy') }}">Privacy</a>
+                <a href="{{ url_for('contact') }}">Contact</a>
+            </div>
         </div>
-    </div>
-</footer>
+    </footer>
 
-<!-- Chart JS Script -->
+    <script>
+        const dates = {{ dates| tojson | safe }};
+        const moodsRaw = {{ moods| tojson | safe }};
+        const emotionsRaw = {{ emotions| tojson | safe }};
 
-<script>
-    const dates = {{ dates|tojson|safe }};
-    const moodsRaw = {{ moods|tojson|safe }};
-    const emotionsRaw = {{ emotions|tojson|safe }};
+        // Mapping and Data Processing
+        const moodMap = { 'positive': 1, 'neutral': 0, 'negative': -1 };
+        const moods = moodsRaw.map(m => moodMap[m?.toLowerCase?.()] ?? 0);
 
-    // --- Mood Mapping (No changes needed here, it is correct) ---
-    const moodMap = { 'positive': 1, 'neutral': 0, 'negative': -1 };
-    const moods = moodsRaw.map(m => moodMap[m?.toLowerCase?.()] ?? 0);
+        const emotionMap = {
+            'joy': 2, 'excitement': 2, 'gratitude': 2, 'love': 2, 'admiration': 2, 'optimism': 2, 'surprise': 1,
+            'neutral': 0,
+            'sadness': -1, 'disappointment': -1, 'grief': -1, 'remorse': -1, 'nervousness': -2, 'anger': -3, 'fear': -4, 'disgust': -5
+        };
+        const emotions = emotionsRaw.map(e => emotionMap[e?.toLowerCase?.()] ?? 0);
 
-    // ✨ --- FIX: Expanded Emotion Map ---
-    // This map now understands all the emotions your analysis can provide.
-    const emotionMap = {
-        // Positive Emotions
-        'joy': 2,
-        'excitement': 2,
-        'gratitude': 2,
-        'love': 2,
-        'admiration': 2,
-        'optimism': 2,
-        'surprise': 1,
+        // Humanize the message based on data
+        const messageEl = document.getElementById('conversationalMessage');
+        const subtextEl = document.getElementById('insightSubtext');
+        const topBubble = document.getElementById('topEmotionBubble');
 
-        // Neutral Emotion
-        'neutral': 0,
+        if (emotionsRaw.length > 0) {
+            const counts = {};
+            emotionsRaw.forEach(e => counts[e] = (counts[e] || 0) + 1);
+            const top = Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b);
 
-        // Negative Emotions
-        'sadness': -1,
-        'disappointment': -1,
-        'grief': -1,
-        'remorse': -1,
-        'nervousness': -2,
-        'anger': -3,
-        'fear': -4,
-        'disgust': -5
-    };
-    const emotions = emotionsRaw.map(e => emotionMap[e?.toLowerCase?.()] ?? 0);
+            topBubble.innerText = top;
 
-    // Mood Chart
-    new Chart(document.getElementById('moodChart'), {
-        type: 'line',
-        data: {
-            labels: dates,
-            datasets: [{
-                label: 'Mood (Sentiment)',
-                data: moods,
-                borderColor: '#36a2eb',
-                backgroundColor: 'rgba(54,162,235,0.15)',
-                fill: true,
-                tension: 0.3,
-                pointRadius: 5,
-                pointBackgroundColor: '#36a2eb',
-            }]
-        },
-        options: {
-            plugins: {
-                title: { display: true, text: 'Mood (Sentiment) Over Time', font: { size: 20 } },
-                legend: { display: true, position: 'top' },
-                tooltip: { enabled: true }
-            },
-            scales: {
-                x: { title: { display: true, text: 'Date' }, grid: { display: true } },
-                y: {
-                    title: { display: true, text: 'Sentiment Value' },
-                    grid: { display: true },
-                    min: -1, max: 1, ticks: { stepSize: 1 }
-                }
+            // Simple logic for personalized greeting
+            const recentSentiment = moods[moods.length - 1];
+            if (recentSentiment > 0) {
+                messageEl.innerText = "You've been radiating light lately.";
+                subtextEl.innerText = "It's wonderful to see you embracing these positive moments. Keep nurturing this energy!";
+            } else if (recentSentiment < 0) {
+                messageEl.innerText = "The clouds have been a bit heavy.";
+                subtextEl.innerText = "It's okay to have rainy days. Remember that every storm eventually runs out of rain. We're here with you.";
+            } else {
+                messageEl.innerText = "Steady as it goes.";
+                subtextEl.innerText = "You're finding a calm balance. Take this quiet time to breathe and just 'be'.";
             }
+        } else {
+            messageEl.innerText = "A fresh page awaits.";
+            subtextEl.innerText = "Start your journey by writing your first journal entry. We'll help you see the patterns as you go.";
+            topBubble.innerText = "New";
         }
-    });
 
-    // Emotion Chart
-    new Chart(document.getElementById('emotionChart'), {
-        type: 'line',
-        data: {
-            labels: dates,
-            datasets: [{
-                label: 'Emotion',
-                data: emotions,
-                borderColor: '#ff6384',
-                backgroundColor: 'rgba(255,99,132,0.15)',
-                fill: true,
-                tension: 0.3,
-                pointRadius: 5,
-                pointBackgroundColor: '#ff6384',
-            }]
-        },
-        options: {
-            plugins: {
-                title: { display: true, text: 'Emotion Over Time', font: { size: 20 } },
-                legend: { display: true, position: 'top' },
-                tooltip: { enabled: true }
-            },
-            scales: {
-                x: { title: { display: true, text: 'Date' }, grid: { display: true } },
-                y: {
-                    title: { display: true, text: 'Emotion Value' },
-                    grid: { display: true },
-                    min: -5, max: 2, ticks: { stepSize: 1 }
+        // Charts Professional Configuration
+        const getStyle = (prop) => getComputedStyle(document.documentElement).getPropertyValue(prop).trim();
+
+        function updateCharts() {
+            const textColor = getStyle('--text-muted');
+            const gridColor = getStyle('--card-border');
+            const primaryColor = getStyle('--primary');
+            const secondaryColor = getStyle('--secondary');
+
+            Chart.defaults.color = textColor;
+            Chart.defaults.font.family = "'Outfit', sans-serif";
+
+            const options = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        grid: { color: gridColor },
+                        ticks: { color: textColor, font: { size: 10 } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: textColor, font: { size: 10 } }
+                    }
                 }
-            }
+            };
+
+            if (window.myMoodChart) window.myMoodChart.destroy();
+            if (window.myEmotionChart) window.myEmotionChart.destroy();
+
+            window.myMoodChart = new Chart(document.getElementById('moodChart'), {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        data: moods,
+                        borderColor: primaryColor,
+                        borderWidth: 3,
+                        pointBackgroundColor: secondaryColor,
+                        pointRadius: 4,
+                        tension: 0.4
+                    }]
+                },
+                options: options
+            });
+
+            window.myEmotionChart = new Chart(document.getElementById('emotionChart'), {
+                type: 'bar',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        data: emotions,
+                        backgroundColor: emotions.map(v => v >= 0 ? primaryColor + '44' : secondaryColor + '44'),
+                        borderColor: emotions.map(v => v >= 0 ? primaryColor : secondaryColor),
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: options
+            });
         }
-    });
-</script>
+
+        // Initial build
+        updateCharts();
+
+        // Listen for theme changes to redraw charts
+        window.addEventListener('themeChanged', updateCharts);
+    </script>
+    <script src="{{ url_for('static', filename='theme_toggle.js') }}"></script>
 </body>
+
 </html>
