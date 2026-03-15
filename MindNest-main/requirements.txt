@@ -62,3 +62,5 @@ deepface
 tensorflow
 psycopg2-binary
 serverless-wsgi
+scikit-learn
+joblib

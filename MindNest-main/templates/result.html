@@ -259,6 +259,32 @@
         allPlayers.push({ type: 'youtube', instance: ytPlayer });
       });
     };
+
+    // OFFLINE DETECTOR: Hides iframes if no internet
+    document.addEventListener("DOMContentLoaded", () => {
+        const mediaSection = document.querySelector('.media-curation-grid');
+        
+        function updateOnlineStatus() {
+            if (!navigator.onLine) {
+                if (mediaSection) {
+                    mediaSection.innerHTML = `
+                      <div class="glass-card" style="text-align: center; padding: 2rem; width: 100%;">
+                         <h3 style="margin-bottom: 1rem;">📴 You are currently Offline</h3>
+                         <p style="color: var(--text-muted);">Your journal reflection was analyzed successfully by your HP15s local offline AI!</p>
+                         <p style="color: var(--text-muted); margin-top: 0.5rem;">However, we cannot load the Spotify and YouTube players without an internet connection. Please connect to Wi-Fi to view your media recommendations.</p>
+                      </div>
+                    `;
+                }
+            }
+        }
+        
+        // Check instantly on load
+        updateOnlineStatus();
+        
+        // Listen for changes
+        window.addEventListener('offline', updateOnlineStatus);
+        window.addEventListener('online', () => window.location.reload());
+    });
   </script>
 </body>
 
